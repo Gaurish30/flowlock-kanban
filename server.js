@@ -1,1 +1,1 @@
-require('./backend/server');
+require('./backend/server').run();

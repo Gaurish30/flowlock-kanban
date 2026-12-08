@@ -1,4 +1,4 @@
-﻿# FlowLock Kanban
+# FlowLock Kanban
 
 FlowLock Kanban is a university MERN project that combines a Kanban board with a directed task dependency graph. Phase 1 built the original HTML, CSS and vanilla JavaScript frontend in `frontend/`. Phase 2 added the Express REST API and MongoDB models in `backend/`. Phase 3 is the React migration in `client/` on the `react` branch.
 
@@ -8,9 +8,9 @@ FlowLock Kanban is a university MERN project that combines a Kanban board with a
 - Board and graph: dnd-kit (`@dnd-kit/react` and `@dnd-kit/helpers`), React Flow (`@xyflow/react`) and Dagre (`@dagrejs/dagre`).
 - Server: Node.js, Express, MongoDB with Mongoose, REST APIs, CORS and JWT.
 
-## React baseline
+## Version 1.0 implementation
 
-The board has To Do, In Progress, Under Review and Done columns, with reusable `KanbanBoard`, `KanbanColumn`, `TaskCard` and `TaskForm` components. The board keeps tasks and dependency edges in React state. The React Flow graph derives nodes from those tasks. Connecting task handles adds a directed edge, and double-clicking an edge removes it. Task deletion removes incident edges. The graph currently uses grid coordinates, and the React state resets on refresh.
+React Router serves registration, login, project selection, and protected board and graph routes. AuthContext owns the JWT session and ProjectContext owns the selected project's persisted task list. The board maps project column IDs to four statuses and renders counts, completion, blockers and drag-and-drop. React Flow renders edges derived from prerequisite IDs and Dagre handles layout. Express authorizes project access, enforces DFS and dependency locking, and commits graph changes transactionally. The original frontend remains in frontend/ for reference.
 
 ## Development rules
 
@@ -22,18 +22,9 @@ The board has To Do, In Progress, Under Review and Done columns, with reusable `
 - Obtain the user's permission before committing or pushing.
 - After each implementation, explain the files changed and the important concepts demonstrated.
 
-## Roadmap
+## Evaluation and optional follow-up
 
-1. Use Dagre to lay out the React Flow graph automatically.
-2. Add DFS-based cycle detection when creating a dependency.
-3. Lock and unlock tasks based on prerequisite completion.
-4. Synchronize task status and lock information between the board and graph.
-5. Integrate Axios with the existing Express REST API and MongoDB. Map React task statuses to the API's project columns and map dependency edges to task prerequisite IDs.
-6. Introduce React Router with BrowserRouter, nested routes, route parameters and layouts.
-7. Share application state through Context API and useContext.
-8. Connect JWT authentication and add protected routes.
-9. Apply Tailwind styling and Lucide icons.
-10. Test the workflows and prepare the evaluation demonstration.
+Run the documented automated and isolated MongoDB checks and perform a browser walkthrough before declaring Version 1.0 ready. Optional follow-up after evaluation includes profiling production dependencies and expanding browser automation.
 
 ## Course coverage
 

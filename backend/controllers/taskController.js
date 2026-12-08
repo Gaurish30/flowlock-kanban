@@ -1,191 +1,146 @@
+const mongoose = require('mongoose');
 const Task = require('../models/Task');
 const Column = require('../models/Column');
 const Project = require('../models/Project');
+const User = require('../models/User');
+const { apiError, requireId } = require('../utils/api');
+const { validateTaskChange } = require('../utils/taskRules');
 
-// Helper function to detect cycles for DAG validation
-const hasDependencyCycle = async (taskId, newDepIds) => {
-  if (!newDepIds || newDepIds.length === 0) return false;
-  
-  const stringDepIds = newDepIds.map(id => id.toString());
-  if (taskId && stringDepIds.includes(taskId.toString())) return true;
+const population = [
+  { path: 'assignedTo createdBy', select: 'name email' },
+  { path: 'columnId', select: 'title order' },
+  { path: 'dependencies', select: 'title columnId', retainNullValues: true }
+];
 
-  const visited = new Set();
-  const queue = [...stringDepIds];
+function projectAccess(projectId, userId) {
+  return { _id: projectId, $or: [{ owner: userId }, { members: userId }] };
+}
 
-  while (queue.length > 0) {
-    const currentId = queue.pop();
-    if (taskId && currentId === taskId.toString()) return true;
-    if (visited.has(currentId)) continue;
-    visited.add(currentId);
+async function lockProject(projectId, userId, session) {
+  // A shared project write forces concurrent transactions to retry validation.
+  const project = await Project.findOneAndUpdate(
+    projectAccess(projectId, userId),
+    { $inc: { __v: 1 } },
+    { session }
+  );
+  if (!project) throw apiError(404, 'Project not found or unauthorized access.');
+  return project;
+}
 
-    const depTask = await Task.findById(currentId);
-    if (depTask && depTask.dependencies) {
-      queue.push(...depTask.dependencies.map(d => d.toString()));
+function taskFields(body) {
+  const fields = {};
+  for (const key of ['title', 'description', 'priority', 'dueDate']) {
+    if (body[key] === undefined) continue;
+    if (typeof body[key] !== 'string' && !(key === 'dueDate' && body[key] === null)) {
+      throw apiError(400, `${key} must be a string.`);
+    }
+    fields[key] = body[key];
+  }
+  for (const key of ['columnId', 'assignedTo']) {
+    if (body[key] !== undefined) fields[key] = requireId(body[key], key);
+  }
+  if (body.dependencies !== undefined) {
+    if (!Array.isArray(body.dependencies)) throw apiError(400, 'dependencies must be an array.');
+    fields.dependencies = body.dependencies.map((id) => requireId(id, 'Dependency ID'));
+    if (new Set(fields.dependencies).size !== fields.dependencies.length) {
+      throw apiError(400, 'Duplicate dependencies are not allowed.');
     }
   }
-  return false;
-};
+  return fields;
+}
 
-// Create a new task
-const createTask = async (req, res) => {
-  try {
-    const { projectId, columnId, title, description, priority, dueDate, assignedTo, dependencies } = req.body;
-
-    const project = await Project.findOne({
-      _id: projectId,
-      $or: [{ owner: req.userId }, { members: req.userId }]
-    });
-
-    if (!project) {
-      return res.status(404).json({ error: 'Project not found or unauthorized access.' });
+async function saveTask(req, taskId) {
+  const fields = taskFields(req.body);
+  const expectedVersion = taskId ? req.body.version : undefined;
+  if (expectedVersion !== undefined && (!Number.isSafeInteger(expectedVersion) || expectedVersion < 0)) {
+    throw apiError(400, 'Invalid task version.');
+  }
+  const projectId = taskId ? null : requireId(req.body.projectId, 'projectId');
+  let savedTask;
+  let initialVersion;
+  await mongoose.connection.transaction(async (session) => {
+    const task = taskId ? await Task.findById(taskId).session(session) : null;
+    if (taskId && !task) throw apiError(404, 'Task not found.');
+    if (task) initialVersion ??= task.__v ?? 0;
+    const project = await lockProject(task?.projectId ?? projectId, req.userId, session);
+    if (task) {
+      if ((expectedVersion ?? initialVersion) !== (task.__v ?? 0)) {
+        throw apiError(409, 'Task changed during this request. Reload and try again.');
+      }
+      task.increment();
     }
-
-    const column = await Column.findOne({ _id: columnId, projectId });
-    if (!column) {
-      return res.status(404).json({ error: 'Column not found within this project.' });
-    }
-
-    // Validate dependencies belong to the same project
-    if (dependencies && dependencies.length > 0) {
-      const validDeps = await Task.find({ _id: { $in: dependencies }, projectId });
-      if (validDeps.length !== dependencies.length) {
-        return res.status(400).json({ error: 'One or more dependency tasks are invalid or belong to a different project.' });
+    if (fields.assignedTo) {
+      const memberIds = [project.owner, ...project.members].map(String);
+      if (!memberIds.includes(fields.assignedTo) ||
+          !await User.exists({ _id: fields.assignedTo }).session(session)) {
+        throw apiError(400, 'Assignee must be a project member.');
       }
     }
 
-    const newTask = new Task({
-      projectId,
-      columnId,
-      title,
-      description,
-      priority: priority || 'medium',
-      dueDate,
-      assignedTo: assignedTo || req.userId,
-      createdBy: req.userId,
-      dependencies: dependencies || []
+    const previous = task?.toObject();
+    const proposed = task ?? new Task({
+      projectId, createdBy: req.userId, assignedTo: req.userId
     });
+    proposed.set(fields);
+    await proposed.validate();
 
-    await newTask.save();
-    
-    const populatedTask = await newTask.populate([
-      { path: 'assignedTo createdBy', select: 'name email' },
-      { path: 'columnId', select: 'title order' },
-      { path: 'dependencies', select: 'title columnId' }
-    ]);
-
-    res.status(201).json({
-      message: 'Task created successfully.',
-      task: populatedTask
-    });
-  } catch (error) {
-    res.status(500).json({ error: 'Server error while creating task.', details: error.message });
-  }
-};
-
-// Get all tasks for a project
-const getTasksByProject = async (req, res) => {
-  try {
-    const { projectId } = req.params;
-
-    const project = await Project.findOne({
-      _id: projectId,
-      $or: [{ owner: req.userId }, { members: req.userId }]
-    });
-
-    if (!project) {
-      return res.status(404).json({ error: 'Project not found or unauthorized access.' });
+    const columns = await Column.find({ projectId: project._id }).session(session);
+    const titles = new Map(columns.map((column) => [String(column._id), column.title]));
+    const tasks = await Task.find({ projectId: project._id }).session(session).lean();
+    const taskIds = new Set(tasks.map((item) => String(item._id)));
+    if (proposed.dependencies.some((id) => !taskIds.has(String(id)))) {
+      throw apiError(400, 'Dependencies must refer to tasks in the same project.');
     }
-
-    const tasks = await Task.find({ projectId })
-      .populate('assignedTo createdBy', 'name email')
-      .populate('columnId', 'title order')
-      .populate('dependencies', 'title columnId')
-      .sort({ createdAt: 1 });
-
-    res.status(200).json(tasks);
-  } catch (error) {
-    res.status(500).json({ error: 'Server error while fetching tasks.', details: error.message });
-  }
-};
-
-// Update task details, columns, or dependencies
-const updateTask = async (req, res) => {
-  try {
-    const { taskId } = req.params;
-    const { title, description, columnId, priority, dueDate, assignedTo, dependencies } = req.body;
-
-    const task = await Task.findById(taskId);
-    if (!task) {
-      return res.status(404).json({ error: 'Task not found.' });
-    }
-
-    if (columnId && columnId !== task.columnId.toString()) {
-      const targetColumn = await Column.findOne({ _id: columnId, projectId: task.projectId });
-      if (!targetColumn) {
-        return res.status(404).json({ error: 'Target column not found.' });
-      }
-    }
-
-    // Validate dependency cycle if dependencies are being updated
-    if (dependencies !== undefined) {
-      const isCycle = await hasDependencyCycle(taskId, dependencies);
-      if (isCycle) {
-        return res.status(400).json({ error: 'Invalid dependencies: Circular dependency detected (DAG violation).' });
-      }
-    }
-
-    const updates = {};
-    if (title !== undefined) updates.title = title;
-    if (description !== undefined) updates.description = description;
-    if (columnId !== undefined) updates.columnId = columnId;
-    if (priority !== undefined) updates.priority = priority;
-    if (dueDate !== undefined) updates.dueDate = dueDate;
-    if (assignedTo !== undefined) updates.assignedTo = assignedTo;
-    if (dependencies !== undefined) updates.dependencies = dependencies;
-
-    const updatedTask = await Task.findByIdAndUpdate(
-      taskId,
-      { $set: updates },
-      { new: true, runValidators: true }
-    )
-      .populate('assignedTo createdBy', 'name email')
-      .populate('columnId', 'title order')
-      .populate('dependencies', 'title columnId');
-
-    res.status(200).json({
-      message: 'Task updated successfully.',
-      task: updatedTask
-    });
-  } catch (error) {
-    res.status(500).json({ error: 'Server error while updating task.', details: error.message });
-  }
-};
-
-// Delete a task
-const deleteTask = async (req, res) => {
-  try {
-    const { taskId } = req.params;
-
-    const task = await Task.findByIdAndDelete(taskId);
-    if (!task) {
-      return res.status(404).json({ error: 'Task not found.' });
-    }
-
-    // Optional: Pull this deleted task out of other tasks' dependency arrays
-    await Task.updateMany(
-      { dependencies: taskId },
-      { $pull: { dependencies: taskId } }
+    validateTaskChange(tasks, titles, proposed, previous);
+    await proposed.save({ session });
+    savedTask = await proposed.populate(
+      population.map((options) => ({ ...options, ordered: true }))
     );
+  });
+  return savedTask;
+}
 
-    res.status(200).json({ message: 'Task deleted successfully.' });
-  } catch (error) {
-    res.status(500).json({ error: 'Server error while deleting task.', details: error.message });
-  }
-};
+async function createTask(req, res, next) {
+  try {
+    const task = await saveTask(req);
+    res.status(201).json({ message: 'Task created successfully.', task });
+  } catch (error) { next(error); }
+}
 
-module.exports = {
-  createTask,
-  getTasksByProject,
-  updateTask,
-  deleteTask
-};
+async function getTasksByProject(req, res, next) {
+  try {
+    const id = requireId(req.params.projectId, 'projectId');
+    if (!await Project.exists(projectAccess(id, req.userId))) {
+      throw apiError(404, 'Project not found or unauthorized access.');
+    }
+    const tasks = await Task.find({ projectId: id }).populate(population).sort({ createdAt: 1 });
+    res.json(tasks);
+  } catch (error) { next(error); }
+}
+
+async function updateTask(req, res, next) {
+  try {
+    const task = await saveTask(req, requireId(req.params.taskId, 'taskId'));
+    res.json({ message: 'Task updated successfully.', task });
+  } catch (error) { next(error); }
+}
+
+async function deleteTask(req, res, next) {
+  try {
+    const id = requireId(req.params.taskId, 'taskId');
+    await mongoose.connection.transaction(async (session) => {
+      const task = await Task.findById(id).session(session);
+      if (!task) throw apiError(404, 'Task not found.');
+      await lockProject(task.projectId, req.userId, session);
+      await Task.deleteOne({ _id: id }, { session });
+      await Task.updateMany(
+        { projectId: task.projectId, dependencies: id },
+        { $pull: { dependencies: id }, $inc: { __v: 1 } },
+        { session }
+      );
+    });
+    res.json({ message: 'Task deleted successfully.' });
+  } catch (error) { next(error); }
+}
+
+module.exports = { createTask, getTasksByProject, updateTask, deleteTask };

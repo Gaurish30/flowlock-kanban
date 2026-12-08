@@ -1,76 +1,43 @@
 const User = require('../models/User');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const { apiError } = require('../utils/api');
 
-// Register a new user
-const register = async (req, res) => {
+function credentials(body) {
+  const { email, password } = body;
+  if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+      typeof password !== 'string' || !password) {
+    throw apiError(400, 'Enter a valid email and password.');
+  }
+  return { email: email.trim().toLowerCase(), password };
+}
+
+async function register(req, res, next) {
   try {
-    const { name, email, password } = req.body;
-
-    // Check if user already exists
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({ error: 'Email is already registered.' });
+    const { email, password } = credentials(req.body);
+    const { name } = req.body;
+    if (typeof name !== 'string' || !name.trim() || Buffer.byteLength(password) > 72) {
+      throw apiError(400, 'Enter a name and a password of at most 72 bytes.');
     }
-
-    // Hash password
-    const saltRounds = 10;
-    const passwordHash = await bcrypt.hash(password, saltRounds);
-
-    // Create new user
-    const newUser = new User({
-      name,
-      email,
-      passwordHash
-    });
-
-    await newUser.save();
-
+    if (await User.exists({ email })) throw apiError(409, 'Email is already registered.');
+    const passwordHash = await bcrypt.hash(password, 10);
+    await User.create({ name, email, passwordHash });
     res.status(201).json({ message: 'User registered successfully.' });
-  } catch (error) {
-    res.status(500).json({ error: 'Server error during registration.', details: error.message });
-  }
-};
+  } catch (error) { next(error); }
+}
 
-// Login user and return JWT
-const login = async (req, res) => {
+async function login(req, res, next) {
   try {
-    const { email, password } = req.body;
-
-    // Find user and explicitly select passwordHash
+    const { email, password } = credentials(req.body);
     const user = await User.findOne({ email }).select('+passwordHash');
-    if (!user) {
-      return res.status(400).json({ error: 'Invalid email or password.' });
+    if (!user || !await bcrypt.compare(password, user.passwordHash)) {
+      throw apiError(401, 'Invalid email or password.');
     }
-
-    // Check password validity
-    const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
-    if (!isPasswordValid) {
-      return res.status(400).json({ error: 'Invalid email or password.' });
-    }
-
-    // Generate JWT token
-    const token = jwt.sign(
-      { userId: user._id },
-      process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES_IN || '1h' }
-    );
-
-    res.status(200).json({
-      message: 'Login successful',
-      token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email
-      }
+    const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET, {
+      expiresIn: process.env.JWT_EXPIRES_IN || '1h'
     });
-  } catch (error) {
-    res.status(500).json({ error: 'Server error during login.', details: error.message });
-  }
-};
+    res.json({ message: 'Login successful', token, user: { id: user.id, name: user.name, email: user.email } });
+  } catch (error) { next(error); }
+}
 
-module.exports = {
-  register,
-  login
-};
+module.exports = { register, login };
