@@ -1,3 +1,4 @@
+import DependencyGraph from "./DependencyGraph";
 import { useState } from "react";
 import { DragDropProvider } from "@dnd-kit/react";
 import KanbanColumn from "./KanbanColumn";
@@ -59,6 +60,7 @@ function KanbanBoard() {
           ))}
         </div>
       </DragDropProvider>
+      <DependencyGraph tasks={tasks} edges={[]} />
     </div>
   );
 }
