@@ -22,6 +22,10 @@ React Router serves registration, login, project selection, and protected board 
 - Obtain the user's permission before committing or pushing.
 - After each implementation, explain the files changed and the important concepts demonstrated.
 
+## UI design
+
+Use the FLOWLOCK neo-brutalist identity across protected and public routes. Use a warm paper background, yellow primary actions, status-colored surfaces, and red lock indicators. Keep typography bold, borders 2–3 px, corners square, and shadows hard and offset. Centralize design tokens in `client/src/index.css`. Preserve keyboard access, responsive layouts, and existing interactions when styling components.
+
 ## Evaluation and optional follow-up
 
 Run the documented automated and isolated MongoDB checks and perform a browser walkthrough before declaring Version 1.0 ready. Optional follow-up after evaluation includes profiling production dependencies and expanding browser automation.

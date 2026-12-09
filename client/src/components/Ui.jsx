@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { AlertCircle, CheckCircle2, LoaderCircle, Waypoints, X } from "lucide-react";
 
 export function Brand() {
-  return <div className="flex items-center gap-2.5 font-semibold tracking-tight"><span className="brand-icon"><Waypoints size={19} /></span> FlowLock<span className="text-muted font-normal">Kanban</span></div>;
+  return <div className="wordmark flex items-center gap-2.5"><span className="brand-icon"><Waypoints size={20} aria-hidden="true" /></span>FLOWLOCK</div>;
 }
 
 export function Feedback({ tone = "loading", children }) {
@@ -24,8 +24,8 @@ export function Modal({ title, children, onClose, busy = false }) {
 
   return (
     <dialog ref={ref} aria-label={title} className="modal" onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }}>
-      <header className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold">{title}</h2>
+      <header className="modal-header flex items-center justify-between gap-4">
+        <h2 className="view-title">{title}</h2>
         <button type="button" className="icon-button" aria-label="Close dialog" disabled={busy} onClick={onClose}><X size={17} /></button>
       </header>
       {children}
