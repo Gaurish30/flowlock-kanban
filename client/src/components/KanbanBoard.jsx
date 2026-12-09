@@ -1,24 +1,66 @@
 import { useState } from "react";
+import { DragDropProvider } from "@dnd-kit/react";
 import KanbanColumn from "./KanbanColumn";
 import TaskForm from "./TaskForm";
+
 const columns = [
   { title: "To Do", status: "todo" },
   { title: "In Progress", status: "in-progress" },
   { title: "Under Review", status: "under-review" },
   { title: "Done", status: "done" },
 ];
-export default function KanbanBoard() {
+
+function KanbanBoard() {
   const [tasks, setTasks] = useState([]);
-  function addTask(task) {
-    setTasks((current) => [...current, task]);
+
+  function addTask(newTask) {
+    setTasks((prevTasks) => [...prevTasks, newTask]);
   }
-  function deleteTask(id) {
-    setTasks((current) => current.filter((task) => task.id !== id));
+  function deleteTask(taskId) {
+    setTasks((previous) => previous.filter((task) => task.id !== taskId));
   }
-  return <>
-    <TaskForm onAddTask={addTask} />
-    <div style={{ display: "flex", gap: 20 }}>
-      {columns.map(({ status, title }) => <KanbanColumn key={status} title={title} onDeleteTask={deleteTask} tasks={tasks.filter((task) => task.status === status)} />)}
+
+  function moveTask(taskId, newStatus) {
+    setTasks((prevTasks) =>
+      prevTasks.map((task) =>
+        task.id === taskId
+          ? { ...task, status: newStatus }
+          : task
+      )
+    );
+  }
+
+  function handleDragEnd(event) {
+    if (event.canceled) return;
+
+    const { source, target } = event.operation;
+
+    if (!source || !target) return;
+
+    moveTask(source.id, target.id);
+  }
+
+  return (
+    <div>
+      <TaskForm onAddTask={addTask} />
+
+      <DragDropProvider onDragEnd={handleDragEnd}>
+        <div style={{ display: "flex", gap: "20px" }}>
+          {columns.map((column) => (
+            <KanbanColumn
+              key={column.status}
+              title={column.title}
+              status={column.status}
+              tasks={tasks.filter(
+                (task) => task.status === column.status
+              )}
+              onDeleteTask={deleteTask}
+            />
+          ))}
+        </div>
+      </DragDropProvider>
     </div>
-  </>;
+  );
 }
+
+export default KanbanBoard;
