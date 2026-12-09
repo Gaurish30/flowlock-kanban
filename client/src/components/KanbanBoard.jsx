@@ -3,7 +3,7 @@ import { DragDropProvider } from "@dnd-kit/react";
 import KanbanColumn from "./KanbanColumn";
 import TaskForm from "./TaskForm";
 import DependencyGraph from "./DependencyGraph";
-import { wouldCreateCycle } from "../utils/graphUtils";
+import { findBlockedProgressedTask, getTaskBlockers, wouldCreateCycle } from "../utils/graphUtils";
 
 const columns = [
   { title: "To Do", status: "todo" },
@@ -15,6 +15,8 @@ const columns = [
 function KanbanBoard() {
   const [tasks, setTasks] = useState([]);
   const [edges, setEdges] = useState([]);
+
+  const blockers = getTaskBlockers(tasks, edges);
 
   function addTask(newTask) {
     setTasks((prevTasks) => [...prevTasks, newTask]);
@@ -31,6 +33,7 @@ function KanbanBoard() {
         return prevEdges;
       }
 
+      if (findBlockedProgressedTask(tasks, [...prevEdges, { source, target }])) return prevEdges;
       return [...prevEdges, { id: `${source}-${target}`, source, target }];
     });
   }
@@ -56,6 +59,12 @@ function deleteDependency(edgeId) {
 }
 
   function moveTask(taskId, newStatus) {
+    const task = tasks.find(({ id }) => id === taskId);
+    if (!task) return;
+    const rank = (status) => columns.findIndex((column) => column.status === status);
+    if (rank(newStatus) > rank(task.status) && blockers.get(task.id).length) return;
+    const proposed = tasks.map((item) => item.id === taskId ? { ...item, status: newStatus } : item);
+    if (task.status === "done" && findBlockedProgressedTask(proposed, edges)) return;
     setTasks((prevTasks) =>
       prevTasks.map((task) =>
         task.id === taskId
@@ -89,6 +98,7 @@ function deleteDependency(edgeId) {
               tasks={tasks.filter(
                 (task) => task.status === column.status
               )}
+              blockers={blockers}
               onDeleteTask={deleteTask}
             />
           ))}
@@ -97,6 +107,7 @@ function deleteDependency(edgeId) {
             <DependencyGraph
             tasks={tasks}
             edges={edges}
+            blockers={blockers}
             onAddDependency={addDependency}
             onDeleteDependency={deleteDependency}
             />

@@ -1,7 +1,7 @@
 import { useDroppable } from "@dnd-kit/react";
 import TaskCard from "./TaskCard";
 
-function KanbanColumn({ title, status, tasks, onDeleteTask }) {
+function KanbanColumn({ title, status, tasks, blockers, onDeleteTask }) {
   const { ref, isDropTarget } = useDroppable({
     id: status,
   });
@@ -25,6 +25,7 @@ function KanbanColumn({ title, status, tasks, onDeleteTask }) {
         <TaskCard
           key={task.id}
           task={task}
+          locked={blockers.get(task.id).length > 0}
           onDeleteTask={onDeleteTask}
         />
       ))}

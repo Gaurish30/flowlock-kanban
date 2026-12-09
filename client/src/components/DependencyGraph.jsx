@@ -13,7 +13,7 @@ import "@xyflow/react/dist/style.css";
 const nodeWidth = 150;
 const nodeHeight = 50;
 
-function layoutNodes(tasks, edges) {
+function layoutNodes(tasks, edges, blockers) {
   if (tasks.length === 0) return [];
 
   const graph = new dagre.graphlib.Graph()
@@ -38,7 +38,7 @@ function layoutNodes(tasks, edges) {
 
     return {
       id,
-      data: { label: task.title },
+      data: { label: blockers.get(id).length ? task.title + " (Locked)" : task.title },
       // Dagre returns centers. React Flow positions nodes by their top-left corner.
       position: { x: x - nodeWidth / 2, y: y - nodeHeight / 2 },
     };
@@ -48,10 +48,11 @@ function layoutNodes(tasks, edges) {
 function DependencyGraph({
   tasks,
   edges,
+  blockers,
   onAddDependency,
   onDeleteDependency,
 }) {
-  const nodes = useMemo(() => layoutNodes(tasks, edges), [tasks, edges]);
+  const nodes = useMemo(() => layoutNodes(tasks, edges, blockers), [tasks, edges, blockers]);
 
   return (
     <div>
