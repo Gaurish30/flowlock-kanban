@@ -12,10 +12,13 @@ export default function KanbanBoard() {
   function addTask(task) {
     setTasks((current) => [...current, task]);
   }
+  function deleteTask(id) {
+    setTasks((current) => current.filter((task) => task.id !== id));
+  }
   return <>
     <TaskForm onAddTask={addTask} />
     <div style={{ display: "flex", gap: 20 }}>
-      {columns.map(({ status, title }) => <KanbanColumn key={status} title={title} tasks={tasks.filter((task) => task.status === status)} />)}
+      {columns.map(({ status, title }) => <KanbanColumn key={status} title={title} onDeleteTask={deleteTask} tasks={tasks.filter((task) => task.status === status)} />)}
     </div>
   </>;
 }
