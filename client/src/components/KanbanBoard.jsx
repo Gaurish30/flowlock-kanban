@@ -3,6 +3,7 @@ import { DragDropProvider } from "@dnd-kit/react";
 import KanbanColumn from "./KanbanColumn";
 import TaskForm from "./TaskForm";
 import DependencyGraph from "./DependencyGraph";
+import { wouldCreateCycle } from "../utils/graphUtils";
 
 const columns = [
   { title: "To Do", status: "todo" },
@@ -26,7 +27,7 @@ function KanbanBoard() {
         (edge) => edge.source === source && edge.target === target
       );
 
-      if (exists || source === target) {
+      if (exists || wouldCreateCycle(prevEdges, source, target)) {
         return prevEdges;
       }
 
