@@ -34,6 +34,12 @@ function KanbanBoard() {
     });
   }
 
+function deleteDependency(edgeId) {
+  setEdges((prevEdges) =>
+    prevEdges.filter((edge) => edge.id !== edgeId)
+  );
+}
+
   function deleteTask(taskId) {
   setTasks((prevTasks) =>
     prevTasks.filter((task) => task.id !== taskId)
@@ -91,6 +97,7 @@ function KanbanBoard() {
             tasks={tasks}
             edges={edges}
             onAddDependency={addDependency}
+            onDeleteDependency={deleteDependency}
             />
              </div>
   );

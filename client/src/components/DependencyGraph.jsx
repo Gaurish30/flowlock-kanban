@@ -21,6 +21,7 @@ function DependencyGraph({
   tasks,
   edges,
   onAddDependency,
+  onDeleteDependency,
 }) {
   const nodes = useMemo(() => layoutNodes(tasks), [tasks]);
 
@@ -28,12 +29,16 @@ function DependencyGraph({
     <div>
       <h2>Dependency Graph</h2>
       <p>Connect tasks to create dependencies.</p>
+      <p>Double-click an edge to remove it.</p>
 
       <div style={{ width: "100%", height: "500px" }}>
         <ReactFlow
           nodes={nodes}
           edges={edges}
           onConnect={onAddDependency}
+          onEdgeDoubleClick={(event, edge) =>
+            onDeleteDependency(edge.id)
+          }
           defaultEdgeOptions={{
             markerEnd: {
               type: MarkerType.ArrowClosed,
