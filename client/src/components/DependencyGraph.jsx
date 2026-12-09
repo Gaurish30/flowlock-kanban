@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import dagre from "@dagrejs/dagre";
 import {
   ReactFlow,
   Background,
@@ -9,12 +10,39 @@ import {
 
 import "@xyflow/react/dist/style.css";
 
-function layoutNodes(tasks) {
-  return tasks.map((task, index) => ({
-    id: String(task.id),
-    data: { label: task.title },
-    position: { x: (index % 4) * 200, y: Math.floor(index / 4) * 100 },
-  }));
+const nodeWidth = 150;
+const nodeHeight = 50;
+
+function layoutNodes(tasks, edges) {
+  if (tasks.length === 0) return [];
+
+  const graph = new dagre.graphlib.Graph()
+    .setGraph({ rankdir: "TB" })
+    .setDefaultEdgeLabel(() => ({}));
+
+  for (const task of tasks) {
+    graph.setNode(String(task.id), { width: nodeWidth, height: nodeHeight });
+  }
+
+  for (const { source, target } of edges) {
+    if (graph.hasNode(source) && graph.hasNode(target)) {
+      graph.setEdge(source, target);
+    }
+  }
+
+  dagre.layout(graph);
+
+  return tasks.map((task) => {
+    const id = String(task.id);
+    const { x, y } = graph.node(id);
+
+    return {
+      id,
+      data: { label: task.title },
+      // Dagre returns centers. React Flow positions nodes by their top-left corner.
+      position: { x: x - nodeWidth / 2, y: y - nodeHeight / 2 },
+    };
+  });
 }
 
 function DependencyGraph({
@@ -23,7 +51,7 @@ function DependencyGraph({
   onAddDependency,
   onDeleteDependency,
 }) {
-  const nodes = useMemo(() => layoutNodes(tasks), [tasks]);
+  const nodes = useMemo(() => layoutNodes(tasks, edges), [tasks, edges]);
 
   return (
     <div>
