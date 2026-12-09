@@ -1,41 +1,65 @@
 const path = require('path');
-// Explicitly look for .env in the current directory (backend folder)
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
-
-// Debug check: This will print your URI or 'undefined' so you know immediately
-console.log("MONGODB_URI check:", process.env.MONGODB_URI);
-
-const authRoutes = require('./routes/auth');
+const { apiError, handleError } = require('./utils/api');
 const verifyToken = require('./middleware/auth');
-const projectRoutes = require('./routes/projects'); 
-const columnRoutes = require('./routes/columns'); 
-const taskRoutes = require('./routes/tasks');
 
-const app = express();
+function createApp(origins) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(cors({
+    origin(origin, callback) {
+      if (!origin || origins.includes(origin)) return callback(null, true);
+      callback(apiError(403, 'Origin is not allowed.'));
+    }
+  }));
+  app.use(express.json());
 
-app.use(express.json());
-app.use(cors());
+  app.use('/api/auth', require('./routes/auth'));
+  app.use('/api/projects', require('./routes/projects'));
+  app.use('/api/columns', require('./routes/columns'));
+  app.use('/api/tasks', require('./routes/tasks'));
+  app.get('/api/protected-test', verifyToken, (req, res) => {
+    res.json({ message: 'You have successfully accessed a protected route!', userId: req.userId });
+  });
+  app.use((req, res) => res.status(404).json({ error: 'Route not found.' }));
+  app.use(handleError);
+  return app;
+}
 
-// Connect to MongoDB Atlas
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => console.log('Connected to MongoDB Atlas (BE2)'))
-  .catch((err) => console.error('MongoDB connection error:', err));
+async function start() {
+  const required = ['MONGODB_URI', 'JWT_SECRET'].filter((name) => !process.env[name]?.trim());
+  if (required.length) throw new Error(`Missing environment variables: ${required.join(', ')}.`);
+  const port = Number(process.env.PORT || 3000);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid PORT.');
+  const origins = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173')
+    .split(',').map((origin) => origin.trim()).filter(Boolean);
+  const validOrigins = origins.every((origin) => {
+    try {
+      const url = new URL(origin);
+      return url.origin === origin && ['http:', 'https:'].includes(url.protocol);
+    } catch {
+      return false;
+    }
+  });
+  if (!origins.length || !validOrigins) throw new Error('CORS_ORIGINS must contain valid HTTP origins.');
+  try {
+    await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
+  } catch {
+    throw new Error('MongoDB connection failed. Check configuration and network access.');
+  }
+  createApp(origins).listen(port, () => console.log(`Server running on port ${port}`));
+}
 
-app.use('/api/auth', authRoutes);
-app.use('/api/projects', projectRoutes);
-app.use('/api/columns', columnRoutes); 
-app.use('/api/tasks', taskRoutes);
+function run() {
+  start().catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}
 
-app.get('/api/protected-test', verifyToken, (req, res) => {
-  res.json({ message: 'You have successfully accessed a protected route!', userId: req.userId });
-});
-
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
-
+if (require.main === module) run();
+module.exports = { createApp, run };
