@@ -1,4 +1,5 @@
 import { normalizeTasks, tasksToEdges } from "./normalize.js";
+import { findBlockedProgressedTask, getTaskBlockers } from "../utils/graphUtils.js";
 
 export function projectTaskActions(api, projectId, { columns, tasks }, signal) {
   const options = { signal };
@@ -51,6 +52,26 @@ export function projectTaskActions(api, projectId, { columns, tasks }, signal) {
             }
           : task
       );
+    },
+
+    move(id, status) {
+      const task = requireTask(id);
+      const nextColumn = columns.findIndex((column) => column.status === status);
+      if (nextColumn === -1 || status === task.status) return null;
+
+      const currentColumn = columns.findIndex((column) => column.status === task.status);
+      const edges = tasksToEdges(tasks);
+      if (nextColumn > currentColumn && getTaskBlockers(tasks, edges).get(id).length > 0) {
+        throw new Error(`Complete the blocking prerequisites before moving "${task.title}" forward.`);
+      }
+
+      if (task.status === "done") {
+        const proposed = tasks.map((item) => item.id === id ? { ...item, status } : item);
+        const blocked = findBlockedProgressedTask(proposed, edges);
+        if (blocked) throw new Error(`Cannot reopen "${task.title}" because it would block "${blocked.title}".`);
+      }
+
+      return update(id, { columnId: columns[nextColumn].id });
     },
 
   };

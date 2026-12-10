@@ -14,7 +14,7 @@ export default function TaskCard({ task, blockerNames, pending, onEditTask, onDe
   return (
     <article ref={ref} className={`task-card ${isDragging ? "dragging" : ""}`}>
       <div className="task-header">
-        <button type="button" className="icon-button drag-handle" ref={handleRef} disabled aria-label={`Drag ${task.title}`} title="Drag task"><GripVertical size={16} /></button>
+        <button type="button" className="icon-button drag-handle" ref={handleRef} disabled={pending} aria-label={`Drag ${task.title}`} title="Drag task"><GripVertical size={16} /></button>
         <h4 className="min-w-0 flex-1 break-words font-medium">{task.title}</h4>
         <details className="action-menu" onKeyDown={(event) => {
           if (event.key === "Escape") {

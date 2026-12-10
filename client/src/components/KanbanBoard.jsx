@@ -18,6 +18,12 @@ export default function KanbanBoard() {
     setDialog({ type, task });
   }
 
+  function handleDragEnd(event) {
+    if (event.canceled) return;
+    const { source, target } = event.operation;
+    if (source && target) runTaskAction("move", source.id, target.id);
+  }
+
   async function save(fields) {
     const saved = dialog.task
       ? await runTaskAction("edit", dialog.task.id, fields)
@@ -34,7 +40,7 @@ export default function KanbanBoard() {
         </div>
         <button className="btn primary" type="button" disabled={pending} onClick={() => open("form")}><Plus size={17} /> New task</button>
       </div>
-      <DragDropProvider>
+      <DragDropProvider onDragEnd={handleDragEnd}>
         <BoardColumns columns={columns} tasks={tasks} blockers={blockers} pending={pending} onEditTask={(task) => open("form", task)} onDeleteTask={(task) => open("delete", task)} />
       </DragDropProvider>
       {dialog?.type === "form" && (
