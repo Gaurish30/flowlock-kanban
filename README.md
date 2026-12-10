@@ -13,7 +13,7 @@ FlowLock is a university MERN project that combines a Kanban board with a direct
 
 ## Stack and architecture
 
-The Vite SPA in `client/` uses JavaScript, JSX, React, React Router, Context API, Axios, Tailwind CSS, Lucide, dnd-kit, React Flow and Dagre. `backend/` uses Node.js, Express, Mongoose, MongoDB, bcrypt and JWT. `frontend/` preserves the original HTML, CSS and JavaScript implementation for reference.
+The Vite SPA in `C3/` uses JavaScript, JSX, React, React Router, Context API, Axios, Tailwind CSS, Lucide, dnd-kit, React Flow and Dagre. `C2/` uses Node.js, Express, Mongoose, MongoDB, bcrypt and JWT. `C1/` preserves the original HTML, CSS and JavaScript implementation for reference.
 
 React Router mounts the protected workspace and project routes. AuthContext handles the session, and ProjectContext loads columns and tasks for the active project. Axios sends the Bearer token to Express. Controllers validate requests and authorize project access before reading or writing MongoDB. React normalizes confirmed responses, and derives edges and blockers from task prerequisite IDs. The graph code loads when the Graph tab is opened.
 
@@ -51,7 +51,7 @@ To add A → B, include A's ID in the full `dependencies` array in an update to 
 
 ## Run locally
 
-Use Node.js 22.12+ and npm. From the repository root run `npm ci`. Copy `.env.example` to `backend/.env` if a configuration file is needed. Keep existing credentials in place.
+Use Node.js 22.12+ and npm. From the repository root run `npm ci`. Copy `.env.example` to `C2/.env` if a configuration file is needed. Keep existing credentials in place.
 
 | Name | Location | Use |
 |---|---|---|
@@ -60,9 +60,9 @@ Use Node.js 22.12+ and npm. From the repository root run `npm ci`. Copy `.env.ex
 | `JWT_EXPIRES_IN` | Backend | Optional. Defaults to `1h`. |
 | `PORT` | Backend | Optional. Defaults to `3000`. |
 | `CORS_ORIGINS` | Backend | Optional comma-separated frontend origins. Defaults to localhost and 127.0.0.1 on port 5173. |
-| `VITE_API_URL` | `client/.env.local` | Set to `http://localhost:3000/api` to test local backend changes. The frontend default is the hosted Render API. |
+| `VITE_API_URL` | `C3/.env.local` | Set to `http://localhost:3000/api` to test local backend changes. The frontend default is the hosted Render API. |
 
-Start the local API from the repository root using `npm start`. In a second terminal run `cd client`, `npm install`, and `npm run dev`. Open the URL printed by Vite. Restart Vite after changing its environment. Keep environment files and tokens out of Git.
+Start the local API from the repository root using `npm start`. In a second terminal run `cd C3`, `npm install`, and `npm run dev`. Open the URL printed by Vite. Restart Vite after changing its environment. Keep environment files and tokens out of Git.
 
 ## DFS, locking and layout
 
@@ -74,7 +74,7 @@ Start the local API from the repository root using `npm start`. In a second term
 
 ## Evaluation checks
 
-- From the repository root, run `node --test backend/tests/api.test.js backend/tests/taskRules.test.js`. The HTTP test uses a local Express listener without connecting to MongoDB.
-- To run the live suite in PowerShell, use `$env:FLOWLOCK_LIVE_TEST='1'` then `node --test backend/tests/api.test.js`. It uses the existing MongoDB credentials with a new `flowlock_test_*` database name. It never drops a database. The suite removes its own projects through the API and leaves the isolated test accounts.
-- From `client/`, run `npm run lint`, `npm run build` and `node --test`.
+- From the repository root, run `node --test C2/tests/api.test.js C2/tests/taskRules.test.js`. The HTTP test uses a local Express listener without connecting to MongoDB.
+- To run the live suite in PowerShell, use `$env:FLOWLOCK_LIVE_TEST='1'` then `node --test C2/tests/api.test.js`. It uses the existing MongoDB credentials with a new `flowlock_test_*` database name. It never drops a database. The suite removes its own projects through the API and leaves the isolated test accounts.
+- From `C3/`, run `npm run lint`, `npm run build` and `node --test`.
 - In the browser, register and log in, open two test projects, and verify task CRUD and counts across all columns. Create a chain in Graph, try a cycle, move a prerequisite through Under Review to Done, and confirm its dependent unlocks only at Done. Refresh both views, switch projects during loading, and verify logout redirects away from protected routes.
