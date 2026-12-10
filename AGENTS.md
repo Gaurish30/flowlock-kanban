@@ -1,6 +1,6 @@
 # FlowLock Kanban
 
-FlowLock Kanban is a university MERN project that combines a Kanban board with a directed task dependency graph. Phase 1 built the original HTML, CSS and vanilla JavaScript frontend in `C1/`. Phase 2 added the Express REST API and MongoDB models in `C2/`. Phase 3 is the React migration in `C3/` on the `react` branch.
+FlowLock Kanban is a university MERN project that combines a Kanban board with a directed task dependency graph. Phase 1 built the original HTML, CSS and vanilla JavaScript frontend in `CE1/`. Phase 2 added the Express REST API and MongoDB models in `CE2/`. Phase 3 is the React migration in `FE/` on the `react` branch.
 
 ## Technology stack
 
@@ -10,7 +10,7 @@ FlowLock Kanban is a university MERN project that combines a Kanban board with a
 
 ## Version 1.0 implementation
 
-React Router serves registration, login, project selection, and protected board and graph routes. AuthContext owns the JWT session and ProjectContext owns the selected project's persisted task list. The board maps project column IDs to four statuses and renders counts, completion, blockers and drag-and-drop. React Flow renders edges derived from prerequisite IDs and Dagre handles layout. Express authorizes project access, enforces DFS and dependency locking, and commits graph changes transactionally. The original frontend remains in C1/ for reference.
+React Router serves registration, login, project selection, and protected board and graph routes. AuthContext owns the JWT session and ProjectContext owns the selected project's persisted task list. The board maps project column IDs to four statuses and renders counts, completion, blockers and drag-and-drop. React Flow renders edges derived from prerequisite IDs and Dagre handles layout. Express authorizes project access, enforces DFS and dependency locking, and commits graph changes transactionally. The original frontend remains in CE1/ for reference.
 
 ## Development rules
 
@@ -24,7 +24,7 @@ React Router serves registration, login, project selection, and protected board 
 
 ## UI design
 
-Use the FLOWLOCK neo-brutalist identity across protected and public routes. Use a warm paper background, yellow primary actions, status-colored surfaces, and red lock indicators. Keep typography bold, borders 2–3 px, corners square, and shadows hard and offset. Centralize design tokens in `C3/src/index.css`. Preserve keyboard access, responsive layouts, and existing interactions when styling components.
+Use the FLOWLOCK neo-brutalist identity across protected and public routes. Use a warm paper background, yellow primary actions, status-colored surfaces, and red lock indicators. Keep typography bold, borders 2–3 px, corners square, and shadows hard and offset. Centralize design tokens in `FE/src/index.css`. Preserve keyboard access, responsive layouts, and existing interactions when styling components.
 
 ## Evaluation and optional follow-up
 
@@ -36,4 +36,4 @@ Demonstrate an SPA, JSX, functional and reusable components, props, useState wit
 
 ## Local checks
 
-Run `npm run dev`, `npm run lint` and `npm run build` from `C3/`. The root `npm start` entry point starts the Express API.
+Run `npm run dev`, `npm run lint` and `npm run build` from `FE/`. The root `npm start` entry point starts the Express API.

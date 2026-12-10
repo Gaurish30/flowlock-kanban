@@ -1,1 +1,1 @@
-require('./C2/server').run();
+require('./CE2/server').run();

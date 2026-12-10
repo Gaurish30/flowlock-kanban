@@ -3,10 +3,10 @@
   "version": "1.2.0",
   "private": true,
   "description": "FlowLock Kanban frontend with MVC Express REST API and MongoDB Atlas",
-  "main": "C2/server.js",
+  "main": "CE2/server.js",
   "scripts": {
-    "start": "node C2/server.js",
-    "dev": "node --watch C2/server.js"
+    "start": "node CE2/server.js",
+    "dev": "node --watch CE2/server.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
