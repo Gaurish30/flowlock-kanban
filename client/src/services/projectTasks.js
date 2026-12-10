@@ -1,5 +1,5 @@
 import { normalizeTasks, tasksToEdges } from "./normalize.js";
-import { findBlockedProgressedTask, getTaskBlockers } from "../utils/graphUtils.js";
+import { findBlockedProgressedTask, getTaskBlockers, wouldCreateCycle } from "../utils/graphUtils.js";
 
 export function projectTaskActions(api, projectId, { columns, tasks }, signal) {
   const options = { signal };
@@ -74,5 +74,29 @@ export function projectTaskActions(api, projectId, { columns, tasks }, signal) {
       return update(id, { columnId: columns[nextColumn].id });
     },
 
+    addDependency({ source, target }) {
+      requireTask(source);
+      const task = requireTask(target);
+      if (task.prerequisiteIds.includes(source)) throw new Error("This dependency already exists.");
+
+      const edges = tasksToEdges(tasks);
+      if (wouldCreateCycle(edges, source, target)) {
+        throw new Error("Cannot add dependency because it would create a circular dependency.");
+      }
+      const blocked = findBlockedProgressedTask(tasks, [...edges, { source, target }]);
+      if (blocked) {
+        throw new Error(`Cannot add dependency because it would block "${blocked.title}", which has already progressed.`);
+      }
+
+      return update(target, { dependencies: [...task.prerequisiteIds, source] });
+    },
+
+    removeDependency({ source, target }) {
+      const task = requireTask(target);
+      if (!task.prerequisiteIds.includes(source)) return null;
+      return update(target, {
+        dependencies: task.prerequisiteIds.filter((id) => id !== source),
+      });
+    },
   };
 }
