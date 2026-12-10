@@ -83,8 +83,8 @@ function DependencyGraph({
   return (
     <div>
       <div className="section-heading board-heading">
-        <div><h2 className="view-title">Dependency graph</h2><p className="graph-guide">Connect a prerequisite to its dependent. Double-click an edge to remove it.</p></div>
-        <span className="text-sm font-bold">{nodes.length} tasks · {edges.length} dependencies</span>
+        <div><h2 className="text-lg font-semibold">Dependency graph</h2><p className="text-sm text-muted">Connect a prerequisite to its dependent. Double-click an edge to remove it.</p></div>
+        <span className="text-sm text-muted">{nodes.length} tasks · {edges.length} dependencies</span>
       </div>
       {nodes.length === 0 ? (
         <EmptyState icon={GitFork} title="No tasks to connect"><p>Create tasks on the board to build your dependency graph.</p></EmptyState>
@@ -95,36 +95,24 @@ function DependencyGraph({
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
-          colorMode="light"
+          colorMode="dark"
           onConnect={pending ? undefined : onAddDependency}
           onEdgeDoubleClick={pending ? undefined : (_event, edge) => onDeleteDependency(edge)}
           defaultEdgeOptions={{
             markerEnd: {
               type: MarkerType.ArrowClosed,
-              color: "var(--ink)",
+              color: "#a5a9ff",
             },
-            style: { stroke: "var(--ink)", strokeWidth: 2.5 },
+            style: { stroke: "#a5a9ff", strokeWidth: 1.8 },
           }}
           nodesDraggable={false}
           nodesConnectable={!pending}
           deleteKeyCode={null}
           fitView
         >
-          <Background gap={20} size={1.5} />
+          <Background color="#393b46" gap={20} size={1} />
           <Controls />
-          <MiniMap
-            nodeColor={(node) => node.data.locked ? "var(--locked)" : {
-              todo: "var(--todo)",
-              "in-progress": "var(--progress)",
-              "under-review": "var(--review)",
-              done: "var(--done)",
-            }[node.data.status]}
-            nodeStrokeColor="var(--ink)"
-            nodeStrokeWidth={2}
-            maskColor="rgba(22,22,22,.17)"
-            pannable
-            zoomable
-          />
+          <MiniMap nodeColor="#8588e8" maskColor="rgba(16,17,20,.68)" pannable zoomable />
         </ReactFlow>
       </div>
       )}

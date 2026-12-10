@@ -8,14 +8,8 @@ import { Brand, ConfirmDialog, Feedback, Modal } from "./Ui";
 
 export default function WorkspaceShell() {
   const { session, logout } = useAuth();
-  const activeId = useMatch("/projects/:projectId/*")?.params.projectId;
-  return <WorkspaceView user={session.user} logout={logout} activeId={activeId} />;
-}
-
-const projectBoardHref = (id) => `/projects/${id}/board`;
-
-export function WorkspaceView({ user, logout, activeId, client = api, projectsPath = "/projects", boardHref = projectBoardHref }) {
   const navigate = useNavigate();
+  const activeId = useMatch("/projects/:projectId/*")?.params.projectId;
   const [projects, setProjects] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [dialog, setDialog] = useState(null);
@@ -27,7 +21,7 @@ export function WorkspaceView({ user, logout, activeId, client = api, projectsPa
 
   useEffect(() => {
     const controller = new AbortController();
-    client.get("/projects", { signal: controller.signal })
+    api.get("/projects", { signal: controller.signal })
       .then(({ data }) => {
         if (!controller.signal.aborted) setProjects(data.map(normalizeProject));
       })
@@ -38,7 +32,7 @@ export function WorkspaceView({ user, logout, activeId, client = api, projectsPa
         }
       });
     return () => controller.abort();
-  }, [client]);
+  }, []);
 
   useEffect(() => {
     if (!notice) return;
@@ -75,7 +69,7 @@ export function WorkspaceView({ user, logout, activeId, client = api, projectsPa
 
   function createProject(fields) {
     return writeProject(async () => {
-      const { data } = await client.post("/projects", fields);
+      const { data } = await api.post("/projects", fields);
       const project = normalizeProject(data.project);
       setProjects((current) => [project, ...(current ?? [])]);
       setNotice("Project created.");
@@ -84,13 +78,14 @@ export function WorkspaceView({ user, logout, activeId, client = api, projectsPa
 
   function deleteProject(project) {
     return writeProject(async () => {
-      await client.delete(`/projects/${project.id}`);
+      await api.delete(`/projects/${project.id}`);
       setProjects((current) => current.filter(({ id }) => id !== project.id));
       setNotice("Project deleted.");
-      if (activeId === project.id) navigate(projectsPath);
+      if (activeId === project.id) navigate("/projects");
     });
   }
 
+  const user = session.user;
   const account = user.name || user.email || "Account";
 
   return (
@@ -102,7 +97,7 @@ export function WorkspaceView({ user, logout, activeId, client = api, projectsPa
       <aside id="project-sidebar" className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
         <div className="desktop-brand"><Brand /></div>
         <nav className="sidebar-nav" aria-label="Workspace">
-          <NavLink to={projectsPath} end onClick={() => setSidebarOpen(false)}><LayoutGrid size={16} /> All projects</NavLink>
+          <NavLink to="/projects" end onClick={() => setSidebarOpen(false)}><LayoutGrid size={16} /> All projects</NavLink>
           <div className="sidebar-heading">
             <span>Projects</span>
             <button type="button" className="icon-button" aria-label="New project" disabled={projects === null} onClick={openCreate}><Plus size={16} /></button>
@@ -110,7 +105,7 @@ export function WorkspaceView({ user, logout, activeId, client = api, projectsPa
           {projects === null && <p className="sidebar-note">Loading projects…</p>}
           {projects?.length === 0 && <p className="sidebar-note">{loadError ? "Projects unavailable" : "No projects yet"}</p>}
           {projects?.map((project) => (
-            <NavLink key={project.id} to={boardHref(project.id)} className={() => activeId === project.id ? "selected" : ""} onClick={() => setSidebarOpen(false)}>
+            <NavLink key={project.id} to={`/projects/${project.id}/board`} className={activeId === project.id ? "selected" : ""} onClick={() => setSidebarOpen(false)}>
               <FolderKanban size={16} /><span className="truncate">{project.title}</span>
             </NavLink>
           ))}
@@ -122,7 +117,7 @@ export function WorkspaceView({ user, logout, activeId, client = api, projectsPa
         </div>
       </aside>
       <main className="workspace-main">
-        <Outlet context={{ projects, loadError, openCreate, openDelete, notify: setNotice, user, boardHref }} />
+        <Outlet context={{ projects, loadError, openCreate, openDelete, notify: setNotice }} />
       </main>
       {notice && <div className="toast"><Feedback tone="success">{notice}</Feedback></div>}
       {dialog?.type === "create" && <ProjectDialog onClose={() => setDialog(null)} onSave={createProject} busy={busy} error={error} />}

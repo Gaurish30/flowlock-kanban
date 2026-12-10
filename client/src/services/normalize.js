@@ -48,7 +48,6 @@ export function normalizeTasks(rows, columns) {
       title: task.title,
       description: task.description ?? "",
       status,
-      ...(Number.isSafeInteger(task.__v) && { version: task.__v }),
       prerequisiteIds: [...new Set(task.dependencies.map(idOf))],
     };
   });
