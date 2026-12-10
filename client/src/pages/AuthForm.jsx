@@ -8,14 +8,30 @@ export default function AuthForm({ register = false }) {
   const { session, login } = useAuth();
   const { state } = useLocation();
   const navigate = useNavigate();
+
+  if (session) return <Navigate to={state?.from || "/projects"} replace />;
+
+  async function submitCredentials(credentials) {
+    if (register) {
+      await api.post("/auth/register", credentials);
+      navigate("/login", { replace: true, state: { registered: true, from: state?.from } });
+    } else {
+      await login(credentials);
+      navigate(state?.from || "/projects", { replace: true });
+    }
+  }
+
+  return <AuthFormView register={register} onSubmitCredentials={submitCredentials} />;
+}
+
+export function AuthFormView({ register = false, onSubmitCredentials, loginPath = "/login", registerPath = "/register" }) {
+  const { state } = useLocation();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const heading = register ? "Register" : "Log in";
-
-  if (session) return <Navigate to={state?.from || "/projects"} replace />;
 
   async function submit(event) {
     event.preventDefault();
@@ -27,13 +43,11 @@ export default function AuthForm({ register = false }) {
     setLoading(true);
     setError("");
     try {
-      if (register) {
-        await api.post("/auth/register", { name: name.trim(), email: email.trim(), password });
-        navigate("/login", { replace: true, state: { registered: true, from: state?.from } });
-      } else {
-        await login({ email: email.trim(), password });
-        navigate(state?.from || "/projects", { replace: true });
-      }
+      await onSubmitCredentials({
+        ...(register && { name: name.trim() }),
+        email: email.trim(),
+        password,
+      });
     } catch (failure) {
       setError(apiErrorMessage(failure));
     } finally {
@@ -59,7 +73,7 @@ export default function AuthForm({ register = false }) {
               <button type="submit" className="btn primary">{loading ? "Submitting…" : heading}</button>
             </fieldset>
           </form>
-          <Link className="auth-link" to={register ? "/login" : "/register"} state={{ from: state?.from }}>
+          <Link className="auth-link" to={register ? loginPath : registerPath} state={{ from: state?.from }}>
             {register ? "Log in" : "Create an account"}
           </Link>
         </div>

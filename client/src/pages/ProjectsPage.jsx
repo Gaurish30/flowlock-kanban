@@ -1,11 +1,9 @@
 import { ArrowUpRight, FolderKanban, Plus, Trash2 } from "lucide-react";
 import { Link, useOutletContext } from "react-router-dom";
-import { useAuth } from "../context/authContext";
 import { EmptyState, Feedback } from "../components/Ui";
 
 export default function ProjectsPage() {
-  const { session } = useAuth();
-  const { projects, loadError, openCreate, openDelete } = useOutletContext();
+  const { projects, loadError, openCreate, openDelete, user, boardHref } = useOutletContext();
 
   return (
     <>
@@ -24,12 +22,12 @@ export default function ProjectsPage() {
           <ul className="project-grid">
             {projects.map((project) => (
               <li className="project-card" key={project.id}>
-                <Link className="project-card-link" to={`/projects/${project.id}/board`}>
+                <Link className="project-card-link" to={boardHref(project.id)}>
                   <span className="project-icon"><FolderKanban size={18} /></span>
                   <span className="min-w-0 flex-1"><span className="block break-words font-semibold">{project.title}</span>{project.description && <span className="mt-1 block break-words text-sm text-muted">{project.description}</span>}</span>
                   <ArrowUpRight size={16} className="text-muted shrink-0" />
                 </Link>
-                {project.ownerId === session.user.id && <button className="icon-button" type="button" aria-label={`Delete ${project.title}`} onClick={() => openDelete(project)}><Trash2 size={15} /></button>}
+                {project.ownerId === user.id && <button className="icon-button" type="button" aria-label={`Delete ${project.title}`} onClick={() => openDelete(project)}><Trash2 size={15} /></button>}
               </li>
             ))}
           </ul>

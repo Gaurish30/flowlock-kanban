@@ -11,7 +11,7 @@ const successMessages = {
   move: "Task moved.", addDependency: "Dependency added.", removeDependency: "Dependency removed.",
 };
 
-export default function ProjectProvider({ projectId, token, children, notify }) {
+export default function ProjectProvider({ projectId, token, client = api, children, notify }) {
   const [project, setProject] = useState(null);
   const [error, setError] = useState("");
   const [writeError, setWriteError] = useState("");
@@ -25,8 +25,8 @@ export default function ProjectProvider({ projectId, token, children, notify }) 
     const options = { signal: controller.signal };
 
     Promise.all([
-      api.get(`/columns/project/${projectId}`, options),
-      api.get(`/tasks/project/${projectId}`, options),
+      client.get(`/columns/project/${projectId}`, options),
+      client.get(`/tasks/project/${projectId}`, options),
     ])
       .then(([columnResponse, taskResponse]) => {
         if (controller.signal.aborted) return;
@@ -39,7 +39,7 @@ export default function ProjectProvider({ projectId, token, children, notify }) 
       });
 
     return () => controller.abort();
-  }, [projectId, token]);
+  }, [client, projectId, token]);
 
   async function runTaskAction(action, ...args) {
     const signal = activeRequest.current?.signal;
@@ -49,7 +49,7 @@ export default function ProjectProvider({ projectId, token, children, notify }) 
     setPending(true);
     setWriteError("");
     try {
-      const actions = projectTaskActions(api, projectId, project, signal);
+      const actions = projectTaskActions(client, projectId, project, signal);
       const tasks = await actions[action](...args);
       if (signal.aborted || !tasks) return false;
       setProject({ ...project, tasks });

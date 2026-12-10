@@ -1,15 +1,14 @@
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import { NavLink, Navigate, Route, Routes, useMatch, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import KanbanBoard from "../components/KanbanBoard";
 import { ProjectView } from "../components/Layouts";
 import { WorkspaceView } from "../components/WorkspaceShell";
 import { AuthFormView } from "../pages/AuthForm";
 import ProjectsPage from "../pages/ProjectsPage";
-import { Feedback } from "../components/Ui";
+import ProjectGraph from "../pages/ProjectViews";
 import { createPreviewClient, previewUser } from "./previewData";
 
 const projectsPath = "/preview/projects";
-const ProjectGraph = lazy(() => import("../pages/ProjectViews"));
 const loginPath = "/preview/login";
 const registerPath = "/preview/register";
 const projectHref = (page, id) => `/preview/${page}?project=${encodeURIComponent(id)}`;
@@ -87,7 +86,7 @@ export default function Preview() {
         <Route element={<PreviewWorkspace client={client} />}>
           <Route path={projectsPath} element={<ProjectsPage />} />
           <Route path="/preview/board" element={<PreviewProject client={client}><KanbanBoard /></PreviewProject>} />
-          <Route path="/preview/graph" element={<PreviewProject client={client}><Suspense fallback={<Feedback>Loading graph…</Feedback>}><ProjectGraph /></Suspense></PreviewProject>} />
+          <Route path="/preview/graph" element={<PreviewProject client={client}><ProjectGraph /></PreviewProject>} />
         </Route>
         <Route path="*" element={<Navigate to={projectsPath} replace />} />
       </Routes>
