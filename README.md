@@ -2,6 +2,14 @@
 
 FlowLock is a university MERN project that combines a Kanban board with a directed dependency graph. A regular board shows where work stands. FlowLock also shows which tasks must finish first and prevents work from advancing when its prerequisites are incomplete.
 
+## Live Deployments
+
+- **CE1 – Original HTML, CSS & JavaScript:** https://flowlock-kanban.vercel.app/
+- **CE2 – Backend API (Render):** https://flowlock-kanban-backend.onrender.com/
+- **FE – React Frontend (Render):** https://flowlock-kanban.onrender.com/
+
+**Live Application:** https://flowlock-kanban.onrender.com/
+
 ## Core features
 
 - Register, sign in, restore a session within the browser tab, and sign out.
