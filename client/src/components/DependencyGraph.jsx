@@ -83,8 +83,8 @@ function DependencyGraph({
   return (
     <div>
       <div className="section-heading board-heading">
-        <div><h2 className="text-lg font-semibold">Dependency graph</h2><p className="text-sm text-muted">Connect a prerequisite to its dependent. Double-click an edge to remove it.</p></div>
-        <span className="text-sm text-muted">{nodes.length} tasks · {edges.length} dependencies</span>
+        <div><h2 className="view-title">Dependency graph</h2><p className="graph-guide">Connect a prerequisite to its dependent. Double-click an edge to remove it.</p></div>
+        <span className="text-sm font-bold">{nodes.length} tasks · {edges.length} dependencies</span>
       </div>
       {nodes.length === 0 ? (
         <EmptyState icon={GitFork} title="No tasks to connect"><p>Create tasks on the board to build your dependency graph.</p></EmptyState>
@@ -95,24 +95,36 @@ function DependencyGraph({
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
-          colorMode="dark"
+          colorMode="light"
           onConnect={pending ? undefined : onAddDependency}
           onEdgeDoubleClick={pending ? undefined : (_event, edge) => onDeleteDependency(edge)}
           defaultEdgeOptions={{
             markerEnd: {
               type: MarkerType.ArrowClosed,
-              color: "#a5a9ff",
+              color: "var(--ink)",
             },
-            style: { stroke: "#a5a9ff", strokeWidth: 1.8 },
+            style: { stroke: "var(--ink)", strokeWidth: 2.5 },
           }}
           nodesDraggable={false}
           nodesConnectable={!pending}
           deleteKeyCode={null}
           fitView
         >
-          <Background color="#393b46" gap={20} size={1} />
+          <Background gap={20} size={1.5} />
           <Controls />
-          <MiniMap nodeColor="#8588e8" maskColor="rgba(16,17,20,.68)" pannable zoomable />
+          <MiniMap
+            nodeColor={(node) => node.data.locked ? "var(--locked)" : {
+              todo: "var(--todo)",
+              "in-progress": "var(--progress)",
+              "under-review": "var(--review)",
+              done: "var(--done)",
+            }[node.data.status]}
+            nodeStrokeColor="var(--ink)"
+            nodeStrokeWidth={2}
+            maskColor="rgba(22,22,22,.17)"
+            pannable
+            zoomable
+          />
         </ReactFlow>
       </div>
       )}

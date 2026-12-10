@@ -12,7 +12,7 @@ export default function ProjectsPage() {
       <header className="page-header">
         <div className="breadcrumb">Workspace</div>
         <div className="section-heading">
-          <div><h1 className="text-2xl font-semibold tracking-tight">Projects</h1><p className="text-sm text-muted">Open a project to view its board and dependencies.</p></div>
+          <div><h1 className="display-title">Projects</h1><p className="text-sm text-muted">Open a project to view its board and dependencies.</p></div>
           <button type="button" className="btn primary" disabled={projects === null} onClick={openCreate}><Plus size={17} /> New project</button>
         </div>
       </header>

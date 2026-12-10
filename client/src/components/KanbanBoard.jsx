@@ -35,7 +35,7 @@ export default function KanbanBoard() {
     <>
       <div className="section-heading board-heading">
         <div>
-          <h2 className="text-lg font-semibold">Board</h2>
+          <h2 className="view-title">Board</h2>
           <div className="completion"><progress aria-label="Project completion" max={100} value={completion} /><span>{done} of {tasks.length} complete</span></div>
         </div>
         <button className="btn primary" type="button" disabled={pending} onClick={() => open("form")}><Plus size={17} /> New task</button>

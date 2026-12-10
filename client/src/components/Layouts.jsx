@@ -24,7 +24,7 @@ export function ProjectLayout() {
     <>
       <header className="page-header">
         <div className="breadcrumb"><Link to="/projects">Projects</Link><ChevronRight size={13} /><span>{title}</span></div>
-        <div className="page-title"><span className="project-icon"><FolderKanban size={20} /></span><h1>{title}</h1></div>
+        <div className="page-title"><span className="project-icon"><FolderKanban size={20} /></span><h1 className="display-title">{title}</h1></div>
         <nav className="tabs" aria-label="Project">
           <NavLink to="board"><Kanban size={16} /> Board</NavLink>
           <NavLink to="graph"><Workflow size={16} /> Graph</NavLink>
