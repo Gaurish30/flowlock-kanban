@@ -1,45 +1,33 @@
 import { useState } from "react";
+import { Feedback } from "./Ui";
 
-function TaskForm({ onAddTask }) {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
+export default function TaskForm({ task, pending, requestError, onSubmitTask, onCancel }) {
+  const [title, setTitle] = useState(task?.title ?? "");
+  const [description, setDescription] = useState(task?.description ?? "");
+  const [error, setError] = useState("");
 
-  function handleSubmit(e) {
-    e.preventDefault();
-
-    if (!title.trim()) return;
-
-    onAddTask({
-      id: crypto.randomUUID(),
-      title: title.trim(),
-      description: description.trim(),
-      status: "todo",
-    });
-
-    setTitle("");
-    setDescription("");
+  function handleSubmit(event) {
+    event.preventDefault();
+    if (pending) return;
+    if (!title.trim()) {
+      setError("Enter a task title.");
+      return;
+    }
+    setError("");
+    onSubmitTask({ title: title.trim(), description: description.trim() });
   }
 
   return (
     <form onSubmit={handleSubmit}>
-      <input
-        type="text"
-        placeholder="Task title"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        required
-      />
-
-      <input
-        type="text"
-        placeholder="Task description"
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-      />
-
-      <button type="submit">Add Task</button>
+      <fieldset className="form-stack" disabled={pending}>
+        <label>Title<input autoFocus value={title} onChange={(event) => setTitle(event.target.value)} required /></label>
+        <label>Description<textarea rows={4} value={description} onChange={(event) => setDescription(event.target.value)} /></label>
+        {(error || requestError) && <Feedback tone="error">{error || requestError}</Feedback>}
+        <div className="dialog-actions">
+          <button className="btn" type="button" onClick={onCancel}>Cancel</button>
+          <button className="btn primary" type="submit">{pending ? "Saving…" : task ? "Save task" : "Create task"}</button>
+        </div>
+      </fieldset>
     </form>
   );
 }
-
-export default TaskForm;

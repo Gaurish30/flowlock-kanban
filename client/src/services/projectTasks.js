@@ -1,5 +1,4 @@
 import { normalizeTasks, tasksToEdges } from "./normalize.js";
-import { findBlockedProgressedTask, getTaskBlockers, wouldCreateCycle } from "../utils/graphUtils.js";
 
 export function projectTaskActions(api, projectId, { columns, tasks }, signal) {
   const options = { signal };
@@ -24,8 +23,7 @@ export function projectTaskActions(api, projectId, { columns, tasks }, signal) {
   }
 
   async function update(id, fields) {
-    const { version } = requireTask(id);
-    const { data } = await api.put(`/tasks/${id}`, { ...fields, ...(version !== undefined && { version }) }, options);
+    const { data } = await api.put(`/tasks/${id}`, fields, options);
     return savedTasks(data.task, id);
   }
 
@@ -50,55 +48,10 @@ export function projectTaskActions(api, projectId, { columns, tasks }, signal) {
           ? {
               ...task,
               prerequisiteIds: task.prerequisiteIds.filter((prerequisite) => prerequisite !== id),
-              ...(task.version !== undefined && { version: task.version + 1 }),
             }
           : task
       );
     },
 
-    move(id, status) {
-      const task = requireTask(id);
-      const nextColumn = columns.findIndex((column) => column.status === status);
-      if (nextColumn === -1 || status === task.status) return null;
-
-      const currentColumn = columns.findIndex((column) => column.status === task.status);
-      const edges = tasksToEdges(tasks);
-      if (nextColumn > currentColumn && getTaskBlockers(tasks, edges).get(id).length > 0) {
-        throw new Error(`Complete the blocking prerequisites before moving "${task.title}" forward.`);
-      }
-
-      if (task.status === "done") {
-        const proposed = tasks.map((item) => item.id === id ? { ...item, status } : item);
-        const blocked = findBlockedProgressedTask(proposed, edges);
-        if (blocked) throw new Error(`Cannot reopen "${task.title}" because it would block "${blocked.title}".`);
-      }
-
-      return update(id, { columnId: columns[nextColumn].id });
-    },
-
-    addDependency({ source, target }) {
-      requireTask(source);
-      const task = requireTask(target);
-      if (task.prerequisiteIds.includes(source)) throw new Error("This dependency already exists.");
-
-      const edges = tasksToEdges(tasks);
-      if (wouldCreateCycle(edges, source, target)) {
-        throw new Error("Cannot add dependency because it would create a circular dependency.");
-      }
-      const blocked = findBlockedProgressedTask(tasks, [...edges, { source, target }]);
-      if (blocked) {
-        throw new Error(`Cannot add dependency because it would block "${blocked.title}", which has already progressed.`);
-      }
-
-      return update(target, { dependencies: [...task.prerequisiteIds, source] });
-    },
-
-    removeDependency({ source, target }) {
-      const task = requireTask(target);
-      if (!task.prerequisiteIds.includes(source)) return null;
-      return update(target, {
-        dependencies: task.prerequisiteIds.filter((id) => id !== source),
-      });
-    },
   };
 }
