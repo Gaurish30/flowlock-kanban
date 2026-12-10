@@ -24,7 +24,8 @@ export function projectTaskActions(api, projectId, { columns, tasks }, signal) {
   }
 
   async function update(id, fields) {
-    const { data } = await api.put(`/tasks/${id}`, fields, options);
+    const { version } = requireTask(id);
+    const { data } = await api.put(`/tasks/${id}`, { ...fields, ...(version !== undefined && { version }) }, options);
     return savedTasks(data.task, id);
   }
 
@@ -49,6 +50,7 @@ export function projectTaskActions(api, projectId, { columns, tasks }, signal) {
           ? {
               ...task,
               prerequisiteIds: task.prerequisiteIds.filter((prerequisite) => prerequisite !== id),
+              ...(task.version !== undefined && { version: task.version + 1 }),
             }
           : task
       );
